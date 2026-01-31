@@ -1,0 +1,2 @@
+selenium>=4.0.0
+otdrparser>=0.4.0
