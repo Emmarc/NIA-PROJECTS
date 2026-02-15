@@ -1,358 +1,262 @@
-# OTDR to D365 Direct Integration
+# D365 Unified Auto-Fill System
 
-[![Python Version](https://img.shields.io/badge/python-3.8%2B-blue)](https://www.python.org/downloads/)
-[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
+## Overview
+A unified Python application that automates data entry for all fiber optic test stations in D365 Business Central.
 
-Automated fiber optic testing workflow that reads OTDR `.sor` files and fills D365 Business Central testing lines directly - **no Excel needed!**
+## Supported Test Stations
 
-## 🚀 Features
+1. **Bare Fiber Testing** - Bare Fibre Testing Lines
+2. **Secondary Tubing QC** - TUBE TEST RESULTS  
+3. **SZ Stranding** - Fiber Details
+4. **Sheathing Production** - OTDR / Fiber Lines
 
-- ✅ **Direct OTDR → ERP Integration** - Eliminates Excel middle step
-- 🔐 **Automatic D365 Login** - No manual authentication needed
-- 🎨 **Smart Color Detection** - Auto-detects fiber colors from filenames
-- 📊 **Multiple Filling Modes** - Manual, Batch, or Auto confirmation
-- 🔍 **Comprehensive Validation** - Checks for complete wavelength pairs
-- 📈 **Detailed Statistics** - Processing summaries and fiber metrics
-- ⚡ **50-70% Time Savings** - Streamlined workflow
+## Architecture
 
-## 📋 Table of Contents
-
-- [Installation](#installation)
-- [Quick Start](#quick-start)
-- [Usage](#usage)
-- [File Naming](#file-naming)
-- [Features Explained](#features-explained)
-- [Troubleshooting](#troubleshooting)
-- [Contributing](#contributing)
-- [License](#license)
-
-## 🔧 Installation
-
-### Prerequisites
-
-- Python 3.8 or higher
-- Google Chrome browser
-- ChromeDriver (matching your Chrome version)
-- Active internet connection
-
-### Step 1: Clone the Repository
-
-```bash
-git clone https://github.com/YOUR-USERNAME/otdr-to-d365.git
-cd otdr-to-d365
-```
-
-### Step 2: Install Dependencies
-
-```bash
-pip install -r requirements.txt
-```
-
-Or manually:
-
-```bash
-pip install selenium otdrparser
-```
-
-**If you encounter errors:**
-
-```bash
-pip install -r requirements.txt --break-system-packages
-```
-
-### Step 3: Download ChromeDriver
-
-1. Check your Chrome version: `chrome://version`
-2. Download matching ChromeDriver: https://chromedriver.chromium.org/downloads
-3. Add to system PATH or place in project folder
-
-## ⚡ Quick Start
-
-### 1. Prepare Your Files
-
-Organize your OTDR `.sor` files in a folder. Each fiber needs **both wavelengths**:
+### Core Components
 
 ```
-folder/
-  ├── BK-fiber1_1310.sor
-  ├── BK-fiber1_1550.sor
-  ├── OR-fiber2_1310.sor
-  ├── OR-fiber2_1550.sor
-  └── ...
+D365UnifiedAutoFill (Main App)
+├── ExcelReader (Data Input)
+│   ├── select_file()
+│   ├── select_sheet()
+│   └── read_data()
+├── D365Navigator (Browser Control)
+│   ├── start_browser()
+│   ├── navigate_to_erp()
+│   └── wait_for_user()
+├── DataEntryEngine (Form Filling)
+│   └── fill_record()
+└── UserInterface (User Interaction)
+    ├── select_station()
+    ├── select_mode()
+    └── select_batch_size()
 ```
 
-### 2. Run the Script
+### Key Features
 
-```bash
-python otdr_to_d365_direct.py
-```
+✅ **Unified Configuration System**
+- Single configuration per station
+- Centralized column mappings
+- Reusable logic across all stations
 
-### 3. Follow the Prompts
+✅ **Smart Excel Reading**
+- Automatic sheet detection
+- Configurable row ranges
+- Data validation and cleaning
 
-1. Select folder with `.sor` files
-2. Review OTDR processing results
-3. Choose filling mode (Batch recommended)
-4. Browser opens and logs in automatically
-5. Navigate to Bare Fibre Testing in D365
-6. Click in first empty row
-7. Press ENTER to fill data
+✅ **3 Filling Modes**
+- **Manual**: Confirm each record individually
+- **Batch**: Confirm groups of records (recommended)
+- **Auto**: No confirmation, fill all
 
-### 4. Save in D365
+✅ **Robust Error Handling**
+- Graceful failures
+- Continue on errors
+- Detailed progress tracking
 
-**Important:** Don't forget to save the record in D365!
+## Configuration Structure
 
-## 📖 Usage
-
-### Complete Workflow
-
-```
-┌─────────────────┐
-│  .sor Files     │
-│  (OTDR Data)    │
-└────────┬────────┘
-         │
-         ▼
-┌─────────────────┐
-│  Script Parses  │
-│  & Validates    │
-└────────┬────────┘
-         │
-         ▼
-┌─────────────────┐
-│  Auto-Login to  │
-│  D365 ERP       │
-└────────┬────────┘
-         │
-         ▼
-┌─────────────────┐
-│  Fill Testing   │
-│  Lines Table    │
-└────────┬────────┘
-         │
-         ▼
-┌─────────────────┐
-│  Save Record    │
-│  (Manual)       │
-└─────────────────┘
-```
-
-### Filling Modes
-
-#### 1. Manual Mode
-- Confirms each line individually
-- Shows full fiber details
-- Best for: First-time use, critical testing
-
-#### 2. Batch Mode ⭐ **Recommended**
-- Confirms groups of lines (10, 20, 50, etc.)
-- Shows batch preview
-- Best for: Daily operations
-
-#### 3. Auto Mode
-- Fills all lines without confirmation
-- Maximum speed
-- Best for: Routine testing with verified data
-
-## 📝 File Naming
-
-### Required Format
-
-Filenames **must** contain wavelength indicators:
-- `1310` for 1310nm measurements
-- `1550` for 1550nm measurements
-
-### Color Detection (Optional)
-
-Include color codes in filenames for automatic detection:
-
-| Code | Color  | Code | Color  |
-|------|--------|------|--------|
-| BL   | Blue   | RD   | Red    |
-| OR   | Orange | BK   | Black  |
-| GR   | Green  | YE   | Yellow |
-| BR   | Brown  | VL   | Violet |
-| SL   | Slate  | PK   | Rose   |
-| WH   | White  | AQ   | Aqua   |
-
-### Examples
-
-✅ **Good:**
-```
-BK-0282118DH05-3_1310.sor  ← Color + ID + Wavelength
-BK-0282118DH05-3_1550.sor
-OR-0282077DH05-4_1310.sor
-OR-0282077DH05-4_1550.sor
-```
-
-⚠️ **Acceptable:**
-```
-fiber001_1310.sor  ← No color (uses default order)
-fiber001_1550.sor
-```
-
-❌ **Bad:**
-```
-fiber1.sor         ← Missing wavelength
-test_1310.sor      ← No matching 1550
-```
-
-## 🎯 Features Explained
-
-### Automatic Color Detection
-
-The script detects fiber colors from filename prefixes:
-- `BK-filename_1310.sor` → Detected as **Black**
-- `OR-filename_1550.sor` → Detected as **Orange**
-
-**Fallback:** If no color detected, uses standard 12-fiber order:
-1. Blue, 2. Orange, 3. Green, 4. Brown, 5. Slate, 6. White,
-7. Red, 8. Black, 9. Yellow, 10. Violet, 11. Rose, 12. Aqua
-
-### Automatic Login
-
-Credentials are stored in the script for convenience:
+Each station has a `StationConfig` with:
 
 ```python
-# Default credentials (line ~770)
-d365_username = "QC"
-d365_password = "Qcagkenstm@7"
+StationConfig(
+    name="Display Name",
+    table_name="ERP Table Name",
+    field_order=[...],              # ERP field names
+    uses_fiber_id_mapping=True/False,  # Auto color-to-ID
+    excel_row_start=10,             # 0-indexed row
+    excel_row_end=45,               # None = read until empty
+    excel_columns={                 # field: (index, letter)
+        'spool_id': (1, 'B'),
+        'fiber_color': (3, 'D'),
+        ...
+    },
+    tab_sequence=[...]              # TAB navigation order
+)
 ```
 
-**To change:** Edit these variables in `otdr_to_d365_direct.py`
+## Excel File Requirements
 
-### Data Validation
+### Bare Fiber Testing
+- **Rows**: 11-46 (Excel rows, data rows 10-45 0-indexed)
+- **Columns**: B=Spool ID, D=Color, E=1310nm, F=1550nm, G=Length, H=Remarks
+- **Auto-mapping**: Color → Fiber ID
 
-The script validates:
-- ✅ Each fiber has both 1310nm and 1550nm files
-- ✅ Files contain valid OTDR data
-- ✅ Attenuation values are extracted successfully
-- ✅ Fiber lengths are calculated
+### Secondary Tubing
+- **Rows**: Starting row 14, read until empty
+- **Columns**: A=S.NO, B=Color, D=1310nm, E=1550nm, F=Length, G=Remarks, H=Pass
+- **Auto-mapping**: Color → Fiber ID
 
-**Incomplete pairs** are reported but skipped during processing.
+### SZ Stranding
+- **Rows**: Starting row 14, read until empty
+- **Columns**: A=Fiber No, B=Color, C=1310nm, D=1550nm, E=Length, F=Remarks
+- **No fiber ID mapping**
 
-### Statistics Output
+### Sheathing
+- **Rows**: Starting row 14, read until empty
+- **Columns**: A=No, B=Color, C=1310nm, D=1550nm, E=Length, F=Remarks
+- **No fiber ID mapping**
 
-After processing, you'll see:
+## Usage
 
+### Option 1: Auto-Fill D365
+```bash
+python d365_unified_autofill.py
+# Choose: 1. Fill D365 Test Station
+# Select: Station type (1-4)
+# Browse: Excel file
+# Select: Mode (Manual/Batch/Auto)
+# Browser opens → Navigate to D365 → Position cursor → Press ENTER
 ```
-SUMMARY STATISTICS
-═══════════════════════════════════════════
-✓ Total .sor files processed: 48
-✓ Complete fiber pairs: 24
-✓ Lines filled in D365: 24
-✓ Average fiber length: 4247.50 meters
-✓ Length range: 4100 - 4380 meters
+
+### Option 2: Test Excel Reading
+```bash
+python d365_unified_autofill.py
+# Choose: 2. Test Excel File
+# Select: Station type
+# Browse: Excel file
+# View: Parsed data without browser
 ```
 
-## 🔍 Troubleshooting
+## Workflow
 
-### Common Issues
+1. **Select Test Station**
+   - Choose from 4 available stations
+   
+2. **Select Excel File**
+   - Paste path or browse
+   - Auto-detects sheets
+   
+3. **Read & Validate Data**
+   - Extracts records based on station config
+   - Shows preview
+   
+4. **Choose Filling Mode**
+   - Manual: Confirm each
+   - Batch: Confirm groups (recommended)
+   - Auto: No confirmation
+   
+5. **Browser Automation**
+   - Opens Chrome
+   - Navigates to D365
+   - Waits for manual login/navigation
+   - Fills data using TAB navigation
+   
+6. **Progress Tracking**
+   - Real-time status
+   - Error handling
+   - Completion summary
 
-#### "otdrparser not installed"
+## Color-to-Fiber ID Mapping
+
+Used by Bare Fiber & Secondary Tubing:
+
+```python
+BLUE → 1      SLATE → 5     YELLOW → 9
+ORANGE → 2    WHITE → 6     VIOLET → 10
+GREEN → 3     RED → 7       PINK → 11
+BROWN → 4     BLACK → 8     AQUA → 12
+```
+
+Variations: GRAY/GREY → 5, PURPLE → 10, CYAN → 12
+
+## TAB Navigation Sequences
+
+### Bare Fiber
+1. Spool ID → 2. [Skip Fiber ID] → 3. Color → 4. 1310nm → 5. 1550nm → 6. Length → [ENTER]
+
+### Secondary Tubing
+1. [Skip S.NO] → 2. Color → 3. [Skip Fiber ID] → 4. 1310nm → 5. 1550nm → 6. Length → [ENTER]
+
+### SZ Stranding
+1. [Skip Fiber No] → 2. Color → 3. 1310nm → 4. 1550nm → 5. Length → [ENTER]
+
+### Sheathing
+1. [Skip No] → 2. Color → 3. 1310nm → 4. 1550nm → 5. Length → [ENTER]
+
+## Error Handling
+
+- **Excel Errors**: Validation messages, empty data checks
+- **Browser Errors**: Graceful failures, continue on errors
+- **User Cancellation**: Ctrl+C support, safe cleanup
+- **Network Issues**: DNS-over-HTTPS for reliability
+
+## Adding New Stations
+
+1. Add enum to `TestStation`
+2. Create `StationConfig` in `STATION_CONFIGS`
+3. Define:
+   - Field order (ERP column names)
+   - Excel columns (mappings)
+   - TAB sequence (navigation order)
+   - Row ranges
+   - Special handling (fiber ID mapping, etc.)
+
+Example:
+```python
+TestStation.NEW_STATION: StationConfig(
+    name="New Station Name",
+    table_name="ERP Table Name",
+    field_order=['Field1', 'Field2', ...],
+    uses_fiber_id_mapping=False,
+    excel_row_start=13,
+    excel_row_end=None,
+    excel_columns={
+        'field1': (0, 'A'),
+        'field2': (1, 'B'),
+    },
+    tab_sequence=['field1', 'field2']
+)
+```
+
+## Dependencies
 
 ```bash
-pip install otdrparser --break-system-packages
+pip install pandas openpyxl selenium
 ```
 
-#### "No complete fiber pairs found"
+Chrome WebDriver required (auto-managed by Selenium 4+)
 
-**Cause:** Missing wavelength files
+## Tips
 
-**Solution:** Ensure each fiber has both 1310nm and 1550nm:
-- ✅ `fiber_1310.sor` + `fiber_1550.sor`
-- ❌ Only `fiber_1310.sor`
+✅ **Use Batch Mode** for large datasets (10-50 records per batch)
+✅ **Test Excel First** before filling D365 (Option 2)
+✅ **Position cursor carefully** in the FIRST EMPTY cell
+✅ **Don't forget to SAVE** in D365 after filling
 
-#### "ChromeDriver not found"
+## Troubleshooting
 
-1. Download from: https://chromedriver.chromium.org/
-2. Match your Chrome version
-3. Add to PATH or place in project folder
+**Issue**: Browser can't reach ERP
+- Solution: DNS-over-HTTPS is enabled automatically
 
-#### Auto-login fails
+**Issue**: Wrong columns filled
+- Check TAB sequence in config
+- Verify cursor position before start
 
-- Verify internet connection
-- Check if D365 website is accessible
-- Manually log in if needed
-- Update credentials if password changed
+**Issue**: Empty data
+- Check Excel row/column configuration
+- Use Test Mode to debug
 
-#### Script fills wrong cells
+**Issue**: Errors during filling
+- Script continues automatically
+- Review errors at end
+- Retry failed records manually
 
-- Click in **FIRST EMPTY ROW** of Spool ID column
-- Ensure Testing Lines table is visible
-- Don't click away during filling
+## File Structure
 
-### Debug Mode
-
-For detailed output, check console messages:
-- File detection results
-- Wavelength pairing status
-- Color detection results
-- Processing errors
-
-## 📊 Data Filled in D365
-
-| Column | Source | Example |
-|--------|--------|---------|
-| Spool ID | Filename (cleaned) | 0282118DH05-3 |
-| Fiber ID | Auto from color | 8 (Black) |
-| Fiber Color | Detected/default | Black |
-| 1310nm | OTDR attenuation | 0.352 |
-| 1550nm | OTDR attenuation | 0.248 |
-| Fiber Length | OTDR calculation | 4250 |
-| Remarks | Auto-filled | OK |
-
-## 🤝 Contributing
-
-Contributions are welcome! Please:
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/improvement`)
-3. Commit your changes (`git commit -am 'Add new feature'`)
-4. Push to the branch (`git push origin feature/improvement`)
-5. Open a Pull Request
-
-### Development Setup
-
-```bash
-# Clone your fork
-git clone https://github.com/YOUR-USERNAME/otdr-to-d365.git
-cd otdr-to-d365
-
-# Create virtual environment
-python -m venv venv
-source venv/bin/activate  # On Windows: venv\Scripts\activate
-
-# Install dependencies
-pip install -r requirements.txt
+```
+d365_unified_autofill.py    # Main application
+README.md                    # This file
 ```
 
-## 📄 License
+## Version History
 
-This project is licensed under the MIT License - see the [LICENSE](LICENSE) file for details.
+**v2.0** - Unified System
+- Single codebase for all stations
+- Improved architecture
+- Better error handling
+- Batch processing
 
-## 🙏 Acknowledgments
-
-- Built for fiber optic quality control testing
-- Integrates with D365 Business Central ERP
-- Uses [otdrparser](https://pypi.org/project/otdrparser/) for OTDR file parsing
-
-## 📞 Support
-
-For issues and questions:
-- Open an issue on GitHub
-- Check the [QUICK_START.md](QUICK_START.md) guide
-- Review [README.md](README.md) for detailed documentation
-
-## 🔄 Version History
-
-### v1.0.0 (Current)
-- Initial release
-- OTDR to D365 direct integration
-- Automatic login functionality
-- Color detection from filenames
-- Batch/Manual/Auto filling modes
-- Comprehensive validation and statistics
-
----
-
-**Made with ❤️ for efficient fiber testing workflows**
+**v1.x** - Individual Scripts
+- Separate files per station
+- Basic functionality
